@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Код входа Threads</title>
+<style>
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:640px;margin:32px auto;padding:0 16px;color:#1d1d1f;line-height:1.5}
+  textarea{width:100%;height:110px;font-size:14px;padding:10px;border-radius:8px;border:1px solid #bbb;box-sizing:border-box}
+  button,a.btn{display:inline-block;padding:10px 16px;font-size:15px;border:0;border-radius:8px;background:#111;color:#fff;text-decoration:none;cursor:pointer;margin:6px 6px 0 0}
+  .note{background:#f5f5f7;padding:12px;border-radius:8px}
+</style>
+</head>
+<body>
+<h1 id="title">Код входа</h1>
+<div id="box"></div>
+<script>
+const p = new URLSearchParams(location.search);
+const box = document.getElementById("box");
+// Страница может лежать в отдельном открытом репозитории, а «мотор» — всегда в threads-poster.
+const ENGINE = "threads-poster";
+const owner = location.hostname.split(".")[0];
+const wf = "https://github.com/" + owner + "/" + ENGINE + "/actions/workflows/connect.yml";
+// Всё, что пришло в адресе, чистим: в страницу попадают только буквы, цифры и простые знаки.
+const clean = s => String(s || "").replace(/[^0-9A-Za-zА-Яа-яЁё _.,:;!?()-]/g, "").slice(0, 200);
+if (p.get("error")) {
+  box.innerHTML = '<p class="note">Вход отменён: <span id="why"></span>. Вернитесь на <a href="index.html">страницу подключения</a>.</p>';
+  document.getElementById("why").textContent = clean(p.get("error_description") || p.get("error"));
+} else if (p.get("code")) {
+  const code = p.get("code").replace(/#_$/, "");
+  const acc = clean(p.get("state")).replace(/[^a-z]/g, "");
+  document.getElementById("title").textContent = "Код для аккаунта " + acc;
+  box.innerHTML =
+    '<p>1. Скопируйте код. Он действует 1 час и подходит один раз.</p>' +
+    '<textarea id="code" readonly></textarea><br><button id="copy">Скопировать код</button>' +
+    '<p>2. Откройте «Подключить аккаунт» в GitHub, нажмите <b>Run workflow</b>, выберите аккаунт <b>' + acc +
+    '</b>, вставьте код и запустите.</p><a class="btn" href="' + wf + '">Открыть GitHub</a>' +
+    '<p class="note">Через минуту в запуске появится «Готово» и имя аккаунта. Потом вернитесь на <a href="index.html">страницу подключения</a> для следующего аккаунта.</p>';
+  document.getElementById("code").value = code;
+  document.getElementById("copy").onclick = () => navigator.clipboard.writeText(code).then(() => { document.getElementById("copy").textContent = "Скопировано"; });
+} else {
+  box.innerHTML = '<p>Эта страница открывается сама после входа в Threads. Начните со <a href="index.html">страницы подключения</a>.</p>';
+}
+</script>
+</body>
+</html>

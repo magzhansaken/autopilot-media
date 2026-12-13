@@ -1,0 +1,55 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Подключение аккаунтов Threads</title>
+<style>
+  body{font-family:system-ui,-apple-system,Segoe UI,Roboto,sans-serif;max-width:640px;margin:32px auto;padding:0 16px;color:#1d1d1f;line-height:1.5}
+  h1{font-size:24px} input{width:100%;padding:10px;font-size:16px;border:1px solid #bbb;border-radius:8px;box-sizing:border-box}
+  .acc{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #eee}
+  button{padding:10px 16px;font-size:15px;border:0;border-radius:8px;background:#111;color:#fff;cursor:pointer}
+  button:disabled{background:#aaa} .note{background:#f5f5f7;padding:12px;border-radius:8px;font-size:15px}
+</style>
+</head>
+<body>
+<h1>Подключение аккаунтов Threads</h1>
+<p class="note">Перед каждой кнопкой войдите на threads.com именно в тот аккаунт, который подключаете.
+После «Разрешить» откроется страница с кодом.</p>
+<p><label>Threads App ID (из настроек приложения Meta, это не секрет):<br>
+<input id="app" inputmode="numeric" placeholder="например 1234567890123456"></label></p>
+<div id="list"></div>
+<script>
+// Страница открытая, поэтому здесь только короткие имена блогов, без описаний.
+const ACCOUNTS = ["diplom", "scopus", "restoran", "magazin", "blog"];
+const SCOPES = "threads_basic,threads_content_publish,threads_manage_replies,threads_read_replies,threads_manage_insights,threads_delete,threads_manage_mentions,threads_keyword_search";
+const redirect = new URL("callback.html", location.href).href.split("?")[0];
+const app = document.getElementById("app");
+app.value = new URLSearchParams(location.search).get("app") || localStorage.getItem("threadsAppId") || "";
+app.addEventListener("input", () => { localStorage.setItem("threadsAppId", app.value.trim()); render(); });
+function render(){
+  const list = document.getElementById("list"); list.innerHTML = "";
+  for (const key of ACCOUNTS){
+    const row = document.createElement("div"); row.className = "acc";
+    const label = document.createElement("div"); const name = document.createElement("b"); name.textContent = key; label.append(name);
+    const btn = document.createElement("button"); btn.textContent = "Войти"; btn.disabled = !/^\d{6,}$/.test(app.value.trim());
+    btn.onclick = () => {
+      const u = new URL("https://threads.com/oauth/authorize");
+      u.searchParams.set("client_id", app.value.trim());
+      u.searchParams.set("redirect_uri", redirect);
+      u.searchParams.set("scope", SCOPES);
+      u.searchParams.set("response_type", "code");
+      u.searchParams.set("state", key);
+      location.href = u.href;
+    };
+    row.append(label, btn); list.append(row);
+  }
+}
+render();
+const note = document.createElement("p"); note.style.cssText = "font-size:13px;color:#666";
+note.append("Адрес возврата для настроек приложения Meta: ");
+const addr = document.createElement("code"); addr.textContent = redirect; note.append(addr); document.body.append(note);
+</script>
+</body>
+</html>
